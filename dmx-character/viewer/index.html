@@ -56,7 +56,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <span id="status">Loading stickers…</span>
 </div>
 <main><div class="grid" id="grid"></div></main>
-<footer>Marked “old”: stickers not converted to DMX yet (12, 23, 37, 38). 18 is converted but rough.</footer>
+<footer>Every sticker uses DMX: hood, cap with DMX and mask in every frame. 12 animates through colour changes that this browser player cannot draw; it plays in Telegram.</footer>
 
 <dialog id="dlg">
   <div id="big"></div>
@@ -67,7 +67,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <script src="stickers.js"></script>
 <script>
 {
-  const OLD = {'12': 'old', '23': 'old', '37': 'old', '38': 'old', '18': 'rough'};
+  const OLD = {'12': 'Telegram only'};
   const grid = document.getElementById('grid');
   const status = document.getElementById('status');
   const data = {};
