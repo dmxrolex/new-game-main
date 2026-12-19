@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMX sticker pack</title>
+<meta name="claude:search" content="A gallery of 50 animated pixel-art stickers of a hooded character in a black DMX cap and white mask. Hover over a sticker, or tap it, to play its animation; a button plays them all at once. Laid out as a dark grid of sticker tiles, like a sticker-pack preview screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f4,#0e0e11);--tile:light-dark(#ffffff,#1a1a1f);--ink:light-dark(#111114,#f2f2f4);--mute:light-dark(#5c5c66,#9a9aa6);--line:light-dark(#dcdce2,#2a2a31);--red:#e0232b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#0b0b0d;color:#f4f4f6;border-bottom:4px solid var(--red)}
+.top{max-width:1240px;margin:0 auto;padding:28px 20px 24px;display:flex;flex-wrap:wrap;gap:20px 28px;align-items:center}
+.top img{width:96px;height:auto;image-rendering:pixelated;flex:none}
+h1{font:700 clamp(32px,6vw,52px)/1.05 Silkscreen,monospace;margin:0;letter-spacing:.02em}
+h1 b{color:var(--red);font-weight:700}
+.top p{margin:6px 0 0;color:#b9b9c4;max-width:60ch}
+.bar{max-width:1240px;margin:0 auto;padding:18px 20px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,.tile:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+#status{color:var(--mute);font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:18px 20px 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:14px}
+.tile{background:var(--tile);border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;cursor:pointer;position:relative;transition:transform .12s,border-color .12s}
+.tile:hover,.tile.on{border-color:var(--red);transform:translateY(-2px)}
+.stage{aspect-ratio:1;width:100%}
+.stage canvas,.stage svg{width:100%!important;height:100%!important;image-rendering:pixelated}
+.meta{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--mute);padding-top:4px}
+.meta b{font:700 14px Silkscreen,monospace;color:var(--ink)}
+.flag{position:absolute;top:8px;left:8px;font-size:12px;background:var(--red);color:#fff;border-radius:6px;padding:1px 7px}
+dialog{border:0;border-radius:16px;padding:16px;background:var(--tile);color:var(--ink);width:min(560px,94vw)}
+dialog::backdrop{background:#000a}
+#big{aspect-ratio:1;width:100%;background:repeating-conic-gradient(var(--bg) 0 25%,var(--tile) 0 50%) 0 0/24px 24px;border-radius:10px}
+.dlg{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+footer{max-width:1240px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <img id="hero" src="dmx_front.png" alt="DMX character, front view">
+    <div>
+      <h1><b>DMX</b> sticker pack</h1>
+      <p>50 animated stickers. Hover over one to play it, move away to stop. On a phone, tap. Click for a big view.</p>
+    </div>
+  </div>
+</header>
+<div class="bar">
+  <button id="all">Play all</button>
+  <button id="stop" class="ghost">Stop all</button>
+  <span id="status">Loading stickers…</span>
+</div>
+<main><div class="grid" id="grid"></div></main>
+<footer>Every sticker uses DMX: hood, cap with DMX and mask in every frame. All 50 play here and in Telegram.</footer>
+
+<dialog id="dlg">
+  <div id="big"></div>
+  <div class="dlg"><b id="dlgName"></b><button id="close" class="ghost">Close</button></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<script src="stickers.js"></script>
+<script>
+{
+  const OLD = {};
+  const grid = document.getElementById('grid');
+  const status = document.getElementById('status');
+  const data = {};
+  const anims = {};
+  const ids = Object.keys(window.STICKERS || {}).sort();
+
+  async function unpack(b64) {
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(stream).text());
+  }
+
+  grid.innerHTML = ids.map(id => {
+    const kb = Math.round(atob(window.STICKERS[id]).length / 1024);
+    const flag = OLD[id] ? `<span class="flag">${OLD[id]}</span>` : '';
+    return `<div class="tile" tabindex="0" data-id="${id}">${flag}<div class="stage" id="s${id}"></div>` +
+      `<div class="meta"><b>#${id}</b><span>${kb} KB</span></div></div>`;
+  }).join('');
+
+  function make(id, el, loop) {
+    const a = lottie.loadAnimation({container: el, renderer: 'svg', loop, autoplay: false,
+      animationData: data[id], rendererSettings: {preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true}});
+    a.setSubframe(false);  // whole frames, as Telegram plays them
+    return a;
+  }
+
+  function mount(id) {
+    if (anims[id] || !data[id]) return anims[id];
+    const a = make(id, document.getElementById('s' + id), true);
+    a.addEventListener('DOMLoaded', () => a.goToAndStop(0, true));
+    anims[id] = a;
+    return a;
+  }
+
+  function play(id) { const a = mount(id); if (a) { a.goToAndPlay(0, true); } tile(id).classList.add('on'); }
+  function stop(id) { const a = anims[id]; if (a) a.goToAndStop(0, true); tile(id).classList.remove('on'); }
+  const tile = id => grid.querySelector(`[data-id="${id}"]`);
+
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) mount(e.target.dataset.id); }), {rootMargin: '200px'});
+
+  grid.addEventListener('pointerover', e => { const t = e.target.closest('.tile'); if (t && e.pointerType === 'mouse') play(t.dataset.id); });
+  grid.addEventListener('pointerout', e => {
+    const t = e.target.closest('.tile');
+    if (t && e.pointerType === 'mouse' && !t.contains(e.relatedTarget)) stop(t.dataset.id);
+  });
+  grid.addEventListener('click', e => {
+    const t = e.target.closest('.tile'); if (!t) return;
+    if (e.pointerType && e.pointerType !== 'mouse' && !t.classList.contains('on')) { play(t.dataset.id); return; }
+    openBig(t.dataset.id);
+  });
+  grid.addEventListener('keydown', e => {
+    const t = e.target.closest('.tile'); if (!t) return;
+    if (e.key === 'Enter') openBig(t.dataset.id);
+    if (e.key === ' ') { e.preventDefault(); t.classList.contains('on') ? stop(t.dataset.id) : play(t.dataset.id); }
+  });
+  grid.addEventListener('focusin', e => { const t = e.target.closest('.tile'); if (t) play(t.dataset.id); });
+  grid.addEventListener('focusout', e => { const t = e.target.closest('.tile'); if (t) stop(t.dataset.id); });
+
+  const dlg = document.getElementById('dlg');
+  let bigAnim = null;
+  function openBig(id) {
+    if (bigAnim) bigAnim.destroy();
+    document.getElementById('dlgName').textContent = 'Sticker #' + id;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    bigAnim = make(id, document.getElementById('big'), true);
+    bigAnim.play();
+  }
+  dlg.addEventListener('close', () => { if (bigAnim) { bigAnim.destroy(); bigAnim = null; } });
+  document.getElementById('close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+  document.getElementById('all').addEventListener('click', () => ids.forEach(play));
+  document.getElementById('stop').addEventListener('click', () => ids.forEach(stop));
+
+  (async () => {
+    if (!window.lottie || !ids.length) { status.textContent = 'Could not load the player.'; return; }
+    let n = 0;
+    for (const id of ids) {
+      try { data[id] = await unpack(window.STICKERS[id]); } catch (err) { status.textContent = 'Sticker ' + id + ' failed to load.'; }
+      n++; if (n % 5 === 0) status.textContent = `Unpacking ${n} of ${ids.length}…`;
+    }
+    ids.forEach(id => io.observe(tile(id)));
+    status.textContent = `${ids.length} stickers ready`;
+  })();
+}
+</script>
+</body>
+</html>
